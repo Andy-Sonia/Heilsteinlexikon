@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Heilsteine Übersicht</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3b3b7a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Heilsteinlexikon">
+  <link rel="apple-touch-icon" href="images/icon-512.png">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+      background: #f9f9f9;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 20px;
+    }
+    .stone-card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      padding: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.15s ease-in-out;
+      outline: none;
+    }
+    .stone-card:hover,
+    .stone-card:focus {
+      transform: scale(1.05);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .stone-card img {
+      width: 100%;
+      min-height: 100px;
+      object-fit: cover;
+      border-radius: 5px;
+      margin-bottom: 10px;
+    }
+    #detail-view {
+      display: none;
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    #detail-view img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: background 0.3s ease;
+    }
+    button:hover,
+    button:focus {
+      background: #0056b3;
+      outline: none;
+    }
+    h2, h3 {
+      margin-top: 0;
+    }
+    p {
+      line-height: 1.5;
+    }
+    @media (max-width: 480px) {
+      .stone-card img {
+        min-height: 80px;
+      }
+    }
+    .no-results {
+      text-align: center;
+      color: #666;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Heilsteine Übersicht</h1>
+
+  <input type="text" id="searchInput" placeholder="Heilstein suchen..." aria-label="Heilstein suchen" />
+
+  <div id="list-view" class="grid" role="list"></div>
+
+  <div id="detail-view" role="region" aria-live="polite">
+    <button id="backBtn">← Zurück zur Übersicht</button>
+    <h2 id="detailName"></h2>
+    <img id="detailImage" src="" alt="" loading="lazy" />
+    <h3>Bedeutung</h3>
+    <p id="detailMeaning"></p>
+    <h3>Wirkung</h3>
+    <p id="detailEffect"></p>
+  </div>
+
+  <script>
+const stonesData = [
+  {name: "Amethyst", meaning: "Schutzstein, fördert Klarheit und innere Ruhe.", effect: "Hilft bei Stress, fördert spirituelle Entwicklung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Amethyst_6.JPG/320px-Amethyst_6.JPG"},
+  {name: "Rosenquarz", meaning: "Stein der Liebe und des Herzens.", effect: "Fördert Liebe, Harmonie und Heilung emotionaler Wunden.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Rose_quartz_2005.jpg/320px-Rose_quartz_2005.jpg"},
+  {name: "Citrin", meaning: "Stein des Erfolgs und der Lebensfreude.", effect: "Stärkt Selbstbewusstsein, Kreativität und Motivation.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Citrine_Quartz_Italy.jpg/320px-Citrine_Quartz_Italy.jpg"},
+  {name: "Schwarzer Turmalin", meaning: "Schutzstein gegen negative Energien.", effect: "Schirmt ab, wirkt erdend und reinigend.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Tourmaline_2883.JPG/320px-Tourmaline_2883.JPG"},
+  {name: "Lapislazuli", meaning: "Stein der Weisheit und Wahrheit.", effect: "Fördert Kommunikation und inneres Wissen.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Lapis_lazuli_2005-08-29_2.jpg/320px-Lapis_lazuli_2005-08-29_2.jpg"},
+  {name: "Achat", meaning: "Stein der Balance und Stabilität.", effect: "Fördert Selbstbewusstsein, Konzentration und Vertrauen.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Achat_2.JPG/320px-Achat_2.JPG"},
+  {name: "Bergkristall", meaning: "Stein der Klarheit und Reinheit.", effect: "Reinigt Energien, fördert Meditation und Heilung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Bergkristall.JPG/320px-Bergkristall.JPG"},
+  {name: "Jade", meaning: "Stein der Harmonie und des Friedens.", effect: "Fördert Ruhe, Ausgeglichenheit und Wohlstand.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Jadeite_1.jpg/320px-Jadeite_1.jpg"},
+  {name: "Tigerauge", meaning: "Stein der Schutz und Mut.", effect: "Stärkt Willenskraft, bringt Klarheit und Fokus.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Tigerauge_2.jpg/320px-Tigerauge_2.jpg"},
+  {name: "Sodalith", meaning: "Stein der Logik und Wahrheit.", effect: "Fördert Kommunikation und inneren Frieden.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Sodalith_4.jpg/320px-Sodalith_4.jpg"},
+  {name: "Obsidian", meaning: "Schutzstein und Spiegel der Seele.", effect: "Löst Blockaden und negative Energien auf.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Obsidian.JPG/320px-Obsidian.JPG"},
+  {name: "Malachit", meaning: "Stein der Transformation und Heilung.", effect: "Fördert emotionales Gleichgewicht und Schutz.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Malachite_3.jpg/320px-Malachite_3.jpg"},
+  {name: "Fluorit", meaning: "Stein der Klarheit und Konzentration.", effect: "Hilft bei Entscheidungsfindung und Lernprozessen.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/FluoriteCrystals.jpg/320px-FluoriteCrystals.jpg"},
+  {name: "Aventurin", meaning: "Stein des Glücks und Wohlstands.", effect: "Bringt Optimismus und fördert Heilung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Aventurin_gr%C3%BCn.jpg/320px-Aventurin_gr%C3%BCn.jpg"},
+  {name: "Hämatit", meaning: "Stein der Erdung und Stabilität.", effect: "Stärkt Konzentration und Durchhaltevermögen.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Hematite.jpg/320px-Hematite.jpg"},
+  {name: "Chrysokoll", meaning: "Stein der Kommunikation und Gelassenheit.", effect: "Hilft bei Stress und fördert emotionales Gleichgewicht.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Chrysokoll_stein.jpg/320px-Chrysokoll_stein.jpg"},
+  {name: "Kunzit", meaning: "Stein der Liebe und des Mitgefühls.", effect: "Öffnet das Herz und fördert Frieden.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Kunzit.JPG/320px-Kunzit.JPG"},
+  {name: "Turmalin", meaning: "Schutz- und Heilstein mit vielseitigen Wirkungen.", effect: "Schirmt ab und fördert Energiefluss.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Tourmaline_Tantalite_01.jpg/320px-Tourmaline_Tantalite_01.jpg"},
+  {name: "Cinnabarit", meaning: "Stein der Vitalität und Lebensfreude.", effect: "Stärkt Energie und Willenskraft.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Cinnabar.jpg/320px-Cinnabar.jpg"},
+  {name: "Howlith", meaning: "Stein der Ruhe und Gelassenheit.", effect: "Hilft bei Schlafproblemen und Stress.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Howlite_01.jpg/320px-Howlite_01.jpg"},
+  {name: "Smaragd", meaning: "Stein der Liebe und Weisheit.", effect: "Fördert Heilung und geistige Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Emerald_Colombia_4.jpg/320px-Emerald_Colombia_4.jpg"},
+  {name: "Peridot", meaning: "Stein der Freude und des Schutzes.", effect: "Hilft bei Stress und fördert Harmonie.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Peridot_-_Olivine_(5109265520).jpg/320px-Peridot_-_Olivine_(5109265520).jpg"},
+  {name: "Jaspis", meaning: "Stein der Stärke und Stabilität.", effect: "Fördert Ausdauer und Erdung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Jaspis_-_polierter_Stein.jpg/320px-Jaspis_-_polierter_Stein.jpg"},
+  {name: "Zirkon", meaning: "Stein des Schutzes und der Klarheit.", effect: "Unterstützt geistige Klarheit und Ausgeglichenheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Zirkon.jpg/320px-Zirkon.jpg"},
+  {name: "Rauchquarz", meaning: "Stein der Erdung und Schutz.", effect: "Hilft bei Stress und negativen Energien.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Rauchquarz_bei_Wittlich_Deutschland_2.JPG/320px-Rauchquarz_bei_Wittlich_Deutschland_2.JPG"},
+  {name: "Chalcedon", meaning: "Stein der Kommunikation und Beruhigung.", effect: "Hilft beim Ausdruck von Gefühlen und Gedanken.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Chalcedon_1.jpg/320px-Chalcedon_1.jpg"},
+  {name: "Azurit", meaning: "Stein der Intuition und Weisheit.", effect: "Fördert geistiges Wachstum und Inspiration.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Azurite_001.jpg/320px-Azurite_001.jpg"},
+  {name: "Morganit", meaning: "Stein der Liebe und des Mitgefühls.", effect: "Hilft, Liebe zu geben und zu empfangen.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Morganit_02.jpg/320px-Morganit_02.jpg"},
+  {name: "Kalcit", meaning: "Stein der Energie und des Wachstums.", effect: "Unterstützt Heilung und geistige Entwicklung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Calcite-Crystal.jpg/320px-Calcite-Crystal.jpg"},
+  {name: "Rhodochrosit", meaning: "Stein der Selbstliebe und emotionalen Heilung.", effect: "Fördert Mitgefühl und Herzöffnung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Rhodochrosite_02.jpg/320px-Rhodochrosite_02.jpg"},
+  {name: "Sugilit", meaning: "Stein der spirituellen Einsicht und Heilung.", effect: "Hilft bei Meditation und innerem Frieden.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Sugilite_10638.jpg/320px-Sugilite_10638.jpg"},
+  {name: "Topas", meaning: "Stein des Glücks und der Freude.", effect: "Stärkt den Geist und fördert Erfolg.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Topaz.jpg/320px-Topaz.jpg"},
+  {name: "Apatit", meaning: "Stein der Motivation und Klarheit.", effect: "Hilft bei Zielsetzung und Inspiration.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Apatite_-_Location_Unknown.jpg/320px-Apatite_-_Location_Unknown.jpg"},
+  {name: "Amazonit", meaning: "Stein der Hoffnung und Wahrheit.", effect: "Fördert Mut und Ausdruck der eigenen Gefühle.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Amazonite.jpg/320px-Amazonite.jpg"},
+  {name: "Andalusit", meaning: "Stein der Transformation.", effect: "Hilft, Herausforderungen zu meistern.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Andalusite-170914.jpg/320px-Andalusite-170914.jpg"},
+  {name: "Aquamarin", meaning: "Stein des Mutes und der Gelassenheit.", effect: "Beruhigt und fördert klare Kommunikation.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Aquamarine_gem.jpg/320px-Aquamarine_gem.jpg"},
+  {name: "Azurmalachit", meaning: "Stein der Heilung und Transformation.", effect: "Fördert Intuition und emotionale Balance.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Azurmalachit_01.jpg/320px-Azurmalachit_01.jpg"},
+  {name: "Benitoit", meaning: "Selten, fördert spirituelle Einsicht.", effect: "Hilft beim Zugang zu höheren Bewusstseinszuständen.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Benitoite-176946.jpg/320px-Benitoite-176946.jpg"},
+  {name: "Beryll", meaning: "Stein der Heilung und Klarheit.", effect: "Unterstützt geistige Entwicklung und Balance.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Beryl_green.jpg/320px-Beryl_green.jpg"},
+  {name: "Blauer Chalcedon", meaning: "Stein der Ruhe und Harmonie.", effect: "Fördert Gelassenheit und Kommunikation.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Blue_Chalcedony_Stein.jpg/320px-Blue_Chalcedony_Stein.jpg"},
+  {name: "Blautopas", meaning: "Stein der Wahrheit und Freundschaft.", effect: "Fördert ehrliche Kommunikation und Harmonie.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Blue_topaz_Shimanchal.jpg/320px-Blue_topaz_Shimanchal.jpg"},
+  {name: "Böhmischer Granat", meaning: "Schutz- und Heilstein.", effect: "Fördert Stärke und Schutz.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Garnet-6067.jpg/320px-Garnet-6067.jpg"},
+  {name: "Buntschiefer", meaning: "Stein der Erdung und Stabilität.", effect: "Hilft, Balance und Kraft zu finden.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Buntschiefer.jpg/320px-Buntschiefer.jpg"},
+  {name: "Chrysoberyll", meaning: "Schutzstein und Glücksbringer.", effect: "Fördert Glück und geistige Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Chrysoberyl_cat%27s_eye.jpg/320px-Chrysoberyl_cat%27s_eye.jpg"},
+  {name: "Cobalto Calcit", meaning: "Stein der Liebe und Freude.", effect: "Fördert Herzöffnung und Optimismus.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Cobalto_Calcite_-_Morocco_216636.jpg/320px-Cobalto_Calcite_-_Morocco_216636.jpg"},
+  {name: "Dumortierit", meaning: "Stein der Konzentration und Selbstdisziplin.", effect: "Hilft bei Fokus und geistiger Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Dumortierite-168156.jpg/320px-Dumortierite-168156.jpg"},
+  {name: "Epidot", meaning: "Stein der Heilung und Transformation.", effect: "Fördert persönliche Entwicklung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Epidote-184932.jpg/320px-Epidote-184932.jpg"},
+  {name: "Feldspat", meaning: "Stein der Inspiration und Kreativität.", effect: "Unterstützt Veränderung und Wachstum.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Feldspar_1.jpg/320px-Feldspar_1.jpg"},
+  {name: "Goldfluss", meaning: "Stein des Mutes und Optimismus.", effect: "Bringt Energie und Selbstvertrauen.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Goldfluss.jpg/320px-Goldfluss.jpg"},
+  {name: "Granat", meaning: "Stein der Leidenschaft und Energie.", effect: "Stärkt Vitalität und Willenskraft.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Garnet-4853.jpg/320px-Garnet-4853.jpg"},
+  {name: "Heliodor", meaning: "Stein des Lichts und der Energie.", effect: "Bringt Klarheit und Optimismus.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Heliodor_-_Klein.jpg/320px-Heliodor_-_Klein.jpg"},
+  {name: "Herkimer Diamant", meaning: "Klarer Bergkristall mit hoher Energie.", effect: "Fördert spirituelle Klarheit und Heilung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Herkimer_diamond_from_New_York_2012-07-13.jpg/320px-Herkimer_diamond_from_New_York_2012-07-13.jpg"},
+  {name: "Iolith", meaning: "Stein der Vision und Intuition.", effect: "Hilft bei innerer Klarheit und Balance.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Iolite1.jpg/320px-Iolite1.jpg"},
+  {name: "Kammererite", meaning: "Selten, fördert Heilung und Transformation.", effect: "Unterstützt emotionalische und spirituelle Entwicklung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Kammererite-155684.jpg/320px-Kammererite-155684.jpg"},
+  {name: "Karnelian", meaning: "Stein der Kreativität und Vitalität.", effect: "Stärkt Motivation und Lebensfreude.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Carnelian_Gem.jpg/320px-Carnelian_Gem.jpg"},
+  {name: "Larimar", meaning: "Stein des Friedens und der Gelassenheit.", effect: "Hilft bei Stress und fördert innere Ruhe.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Larimar.jpg/320px-Larimar.jpg"},
+  {name: "Magnesit", meaning: "Stein der Entspannung und Ruhe.", effect: "Hilft bei Stress und fördert Gelassenheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Magnesite_from_Morocco_02.jpg/320px-Magnesite_from_Morocco_02.jpg"},
+  {name: "Moldavit", meaning: "Außergewöhnlicher Transformationsstein.", effect: "Fördert spirituelles Wachstum und Transformation.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Moldavite-Poland.jpg/320px-Moldavite-Poland.jpg"},
+  {name: "Nephrit", meaning: "Schutz- und Heilstein.", effect: "Fördert Gesundheit und Balance.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Nephrite-Jade-Canada.jpg/320px-Nephrite-Jade-Canada.jpg"},
+  {name: "Obsidian Schneeflocke", meaning: "Schutzstein mit beruhigender Wirkung.", effect: "Hilft bei Ängsten und fördert innere Ruhe.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Snowflake_obsidian_1.jpg/320px-Snowflake_obsidian_1.jpg"},
+  {name: "Onyx", meaning: "Schutz- und Erdungsstein.", effect: "Stärkt Willenskraft und Ausdauer.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Onyx_-_Gemstone.jpg/320px-Onyx_-_Gemstone.jpg"},
+  {name: "Opal", meaning: "Stein der Inspiration und Kreativität.", effect: "Fördert Emotionen und Intuition.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Precious_opal_1.jpg/320px-Precious_opal_1.jpg"},
+  {name: "Prehnit", meaning: "Stein der Heilung und Intuition.", effect: "Unterstützt innere Ruhe und geistiges Wachstum.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Prehnite_Gem_01.jpg/320px-Prehnite_Gem_01.jpg"},
+  {name: "Pyrit", meaning: "Stein des Schutzes und Wohlstands.", effect: "Bringt Energie, stärkt Willenskraft.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Pyrite-27806.jpg/320px-Pyrite-27806.jpg"},
+  {name: "Rhodozit", meaning: "Stein der Liebe und Heilung.", effect: "Fördert emotionale Balance und Herzöffnung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Rhodochrosite_Capillitas_Mine.jpg/320px-Rhodochrosite_Capillitas_Mine.jpg"},
+  {name: "Saphir", meaning: "Stein der Weisheit und Tugend.", effect: "Fördert geistige Klarheit und Schutz.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Sapphire.jpg/320px-Sapphire.jpg"},
+  {name: "Serpentin", meaning: "Stein der Transformation und Heilung.", effect: "Fördert Entspannung und spirituelle Entwicklung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Serpentin.jpg/320px-Serpentin.jpg"},
+  {name: "Spinell", meaning: "Stein der Vitalität und Schutz.", effect: "Stärkt Energie und Lebensfreude.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Spinel_red_1.jpg/320px-Spinel_red_1.jpg"},
+  {name: "Sugilith", meaning: "Stein der spirituellen Liebe und Heilung.", effect: "Hilft bei Meditation und emotionaler Heilung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Sugilith_2.jpg/320px-Sugilith_2.jpg"},
+  {name: "Tansanit", meaning: "Stein der Transformation und Weisheit.", effect: "Fördert geistige Klarheit und Intuition.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Tanzanite-263886.jpg/320px-Tanzanite-263886.jpg"},
+  {name: "Tektit", meaning: "Stein der Transformation und Schutz.", effect: "Unterstützt energetische Reinigung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Tektite-310553.jpg/320px-Tektite-310553.jpg"},
+  {name: "Thulit", meaning: "Stein der Lebensfreude und Heilung.", effect: "Fördert Mut und positive Energie.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Thulite-Poland.jpg/320px-Thulite-Poland.jpg"},
+  {name: "Tigerauge Gold", meaning: "Schutz- und Kraftstein.", effect: "Stärkt Mut und Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Gold_tiger_eye_01.JPG/320px-Gold_tiger_eye_01.JPG"},
+  {name: "Topas Imperial", meaning: "Stein des Erfolgs und der Weisheit.", effect: "Bringt Selbstbewusstsein und Glück.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Imperial_topaz_2.jpg/320px-Imperial_topaz_2.jpg"},
+  {name: "Unakit", meaning: "Stein der Heilung und Erdung.", effect: "Fördert emotionale Balance und Stärke.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Unakite.jpg/320px-Unakite.jpg"},
+  {name: "Zoisit", meaning: "Stein der Transformation und Heilung.", effect: "Hilft bei emotionaler Heilung und Wachstum.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Zoisit-275999.jpg/320px-Zoisit-275999.jpg"},
+  {name: "Zultanite", meaning: "Stein der Veränderung und Flexibilität.", effect: "Unterstützt Anpassungsfähigkeit und Kreativität.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Zultanite.jpg/320px-Zultanite.jpg"},
+  {name: "Sugilit (Varietät)", meaning: "Stein der Liebe und spirituellen Heilung.", effect: "Fördert emotionale Heilung und Frieden.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Sugilith_01.jpg/320px-Sugilith_01.jpg"},
+  {name: "Zirkon (Varietät)", meaning: "Schutz- und Heilstein.", effect: "Bringt Klarheit und Harmonie.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Zircon_douglas.jpg/320px-Zircon_douglas.jpg"},
+  {name: "Rutilquarz", meaning: "Stein der Energie und Transformation.", effect: "Fördert Vitalität und spirituelles Wachstum.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Rutilquarz.jpg/320px-Rutilquarz.jpg"},
+  {name: "Angelith", meaning: "Stein der Ruhe und Kommunikation.", effect: "Fördert Frieden und spirituelle Verbindung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Angelite_2.jpg/320px-Angelite_2.jpg"},
+  {name: "Kyanit", meaning: "Stein der Kommunikation und Wahrheit.", effect: "Unterstützt Ausdruck und Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Kyanit.jpg/320px-Kyanit.jpg"},
+  {name: "Larvikit", meaning: "Stein der Erdung und Transformation.", effect: "Fördert Schutz und innere Stärke.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Larvikite_02.jpg/320px-Larvikite_02.jpg"},
+  {name: "Charoit", meaning: "Stein der Transformation und Heilung.", effect: "Unterstützt geistige Klarheit und Mut.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Charoite-Poland.jpg/320px-Charoite-Poland.jpg"},
+  {name: "Drachenblut", meaning: "Stein der Vitalität und Kraft.", effect: "Stärkt Energie und Heilung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Dragon_blood_stone_-_Close-up.JPG/320px-Dragon_blood_stone_-_Close-up.JPG"},
+  {name: "Fadenquarz", meaning: "Stein der Klarheit und Heilung.", effect: "Fördert Meditation und innere Ruhe.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Fadenquarz.jpg/320px-Fadenquarz.jpg"},
+  {name: "Goldtopas", meaning: "Stein des Wohlstands und der Freude.", effect: "Bringt Glück und Vitalität.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Goldtopas.jpg/320px-Goldtopas.jpg"},
+  {name: "Hämatin", meaning: "Stein der Erdung und Schutz.", effect: "Stärkt Willenskraft und Konzentration.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Hematine-Polished-Stone.jpg/320px-Hematine-Polished-Stone.jpg"},
+  {name: "Iolith (Varietät)", meaning: "Stein der inneren Klarheit und Intuition.", effect: "Hilft bei Balance und geistiger Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Iolite-167178.jpg/320px-Iolite-167178.jpg"},
+  {name: "Katzenauge", meaning: "Schutz- und Glücksstein.", effect: "Bringt Schutz und Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Cat%27s_eye_gemstone.jpg/320px-Cat%27s_eye_gemstone.jpg"},
+  {name: "Labradorit", meaning: "Stein der Transformation und Magie.", effect: "Fördert Intuition und Schutz.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Labradorite_-_Close_up.jpg/320px-Labradorite_-_Close_up.jpg"},
+  {name: "Magnetit", meaning: "Stein der Erdung und Schutz.", effect: "Stärkt Willenskraft und Energiefluss.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Magnetite-28096.jpg/320px-Magnetite-28096.jpg"},
+  {name: "Mikromarmor", meaning: "Stein der Heilung und Balance.", effect: "Fördert Ruhe und emotionale Stabilität.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Mikromarmor.jpg/320px-Mikromarmor.jpg"},
+  {name: "Nuummit", meaning: "Schutz- und Heilstein.", effect: "Hilft bei Transformation und Erdung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Nuummit.jpg/320px-Nuummit.jpg"},
+  {name: "Pietersit", meaning: "Stein der Transformation und Energie.", effect: "Fördert Mut und spirituelle Entwicklung.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Pietersite.jpg/320px-Pietersite.jpg"},
+  {name: "Pyrop", meaning: "Stein der Leidenschaft und Stärke.", effect: "Stärkt Willenskraft und Vitalität.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Pyrope_Garnet.jpg/320px-Pyrope_Garnet.jpg"},
+  {name: "Rauchquarz (Varietät)", meaning: "Stein der Erdung und Schutz.", effect: "Hilft bei Stress und innerer Ruhe.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Smoky_quartz.JPG/320px-Smoky_quartz.JPG"},
+  {name: "Rhodozit (Varietät)", meaning: "Stein der Liebe und Heilung.", effect: "Fördert Herzöffnung und emotionale Balance.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Rhodochrosite_Argentina_2.jpg/320px-Rhodochrosite_Argentina_2.jpg"},
+  {name: "Selenit", meaning: "Stein der Klarheit und Spiritualität.", effect: "Fördert Reinigung und Meditation.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Selenite_%2822227881483%29.jpg/320px-Selenite_%2822227881483%29.jpg"},
+  {name: "Spinell (Varietät)", meaning: "Stein der Vitalität und Schutz.", effect: "Stärkt Energie und Lebensfreude.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Spinel_gemstone.jpg/320px-Spinel_gemstone.jpg"},
+  {name: "Sugilit (Varietät)", meaning: "Stein der Liebe und Heilung.", effect: "Hilft bei emotionalem Gleichgewicht.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sugilite-396827.jpg/320px-Sugilite-396827.jpg"},
+  {name: "Tanzanit (Varietät)", meaning: "Stein der Transformation und Weisheit.", effect: "Fördert Intuition und geistige Klarheit.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Tanzanite-265225.jpg/320px-Tanzanite-265225.jpg"},
+  {name: "Zirkon (Varietät)", meaning: "Stein des Schutzes und der Klarheit.", effect: "Bringt Harmonie und Balance.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Zircon-Polished.jpg/320px-Zircon-Polished.jpg"}
+];
+
+    const listView = document.getElementById("list-view");
+    const detailView = document.getElementById("detail-view");
+    const backBtn = document.getElementById("backBtn");
+    const searchInput = document.getElementById("searchInput");
+
+    const detailName = document.getElementById("detailName");
+    const detailImage = document.getElementById("detailImage");
+    const detailMeaning = document.getElementById("detailMeaning");
+    const detailEffect = document.getElementById("detailEffect");
+
+    // Funktion zum Rendern der Stein-Karten
+    function renderList(stones) {
+      listView.innerHTML = "";
+      if (stones.length === 0) {
+        listView.innerHTML = '<div class="no-results">Keine Heilsteine gefunden.</div>';
+        return;
+      }
+      const fragment = document.createDocumentFragment();
+      stones.forEach((stone, index) => {
+        const card = document.createElement("div");
+        card.className = "stone-card";
+        card.setAttribute("role", "listitem");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-label", stone.name + ", klicken für Details");
+
+        card.innerHTML = `
+          <img src="${stone.image}" alt="${stone.name}" loading="lazy" />
+          <h3>${stone.name}</h3>
+        `;
+
+        // Klick-Event und Tastatur-Event (Enter) für Details
+        card.addEventListener("click", () => showDetails(index));
+        card.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            showDetails(index);
+          }
+        });
+
+        fragment.appendChild(card);
+      });
+      listView.appendChild(fragment);
+    }
+
+    // Funktion zum Anzeigen der Detailansicht
+    function showDetails(index) {
+      const stone = stonesData[index];
+      detailName.textContent = stone.name;
+      detailImage.src = stone.image;
+      detailImage.alt = stone.name;
+      detailMeaning.textContent = stone.meaning;
+      detailEffect.textContent = stone.effect;
+
+      listView.style.display = "none";
+      detailView.style.display = "block";
+      backBtn.focus();
+    }
+
+    // Funktion zum Zurück zur Liste
+    backBtn.addEventListener("click", () => {
+      detailView.style.display = "none";
+      listView.style.display = "grid";
+      searchInput.focus();
+    });
+
+    // Debounced Suchfunktion
+    let searchTimeout;
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        const searchTerm = searchInput.value.toLowerCase();
+        const filteredStones = stonesData.filter(stone =>
+          stone.name.toLowerCase().includes(searchTerm)
+        );
+        renderList(filteredStones);
+      }, 150);
+    });
+
+    // Initiales Rendern der Liste
+    renderList(stonesData);
+
+    // Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(() => console.log('Service Worker registriert!'))
+        .catch(err => console.log('Service Worker Fehler:', err));
+    }
+  </script>
+</body>
+</html>
